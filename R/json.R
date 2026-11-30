@@ -15,9 +15,14 @@
 #' will have each _column_ as an individual element. For matrices, the JSON
 #' array will have each row as an individual element, and names are discarded.
 #'
-#' Dates and times are coerced to character using UTC as the timezone. By
+#' Dates are coerced to plain strings (`"YYYY-MM-DD"`), since a calendar day has
+#' no timezone and a JavaScript `Date` (an instant) would show a different day
+#' in some timezones. Date-times are coerced to ISO 8601 instants in UTC
+#' (`YYYY-MM-DDTHH:MM:SSZ`), so the browser gets the right moment whatever its
+#' timezone; missing values become `null`. By
 #' default (`mode = "js"`) they are represented via the JavaScript expression
-#' `new Date(value)` (not standard JSON but practically more useful), and
+#' `new Date(value)` for date-times (not standard JSON but practically more
+#' useful), and
 #' `Inf`/`-Inf` as the JavaScript literals `Infinity`/`-Infinity`; with
 #' `mode = "json"` they become a plain quoted string and `null`, respectively,
 #' so the output is standard JSON (see the `mode` argument).
@@ -100,7 +105,7 @@ tojson = function(x, dict = getOption('xfun.tojson.dict', 0),
                   pack = getOption('xfun.tojson.pack', Inf),
                   mode = getOption('xfun.tojson.mode', 'js')) {
   if (inherits(x, 'json')) return(x)
-  res = .tojson(x, dict = dict, pretty = pretty, pack = pack, mode = mode)
+  res = decimal_dot(.tojson(x, dict = dict, pretty = pretty, pack = pack, mode = mode))
   # in 'js' mode, wrap in an IIFE defining unpack() once -- but only if a value
   # was packed (an `unpack(` call is in the output)
   if (mode == 'js' && grepl('unpack(', res, fixed = TRUE))
@@ -214,10 +219,11 @@ pack_ints = function(x) {
 #' @format `json_unpack` and `json_reviver` are character strings of JavaScript
 #'   source.
 #' @export
-# slice(1) drops the one-char tag prefix
+# slice(1) drops the one-char tag prefix; arrays (short vectors are not packed)
+# and typed arrays (already decoded) pass through, so unpack() is idempotent
 json_unpack = paste(
   'const W = {u8: Uint8Array, u16: Uint16Array, u32: Uint32Array, i8: Int8Array, i16: Int16Array, i32: Int32Array},',
-  'unpack = o => { for (const k in o) { const T = W[k.slice(1)]; if (!T) continue;',
+  'unpack = o => { if (Array.isArray(o) || ArrayBuffer.isView(o)) return o; for (const k in o) { const T = W[k.slice(1)]; if (!T) continue;',
   '  const s = atob(o[k]), b = new Uint8Array(s.length);',
   '  for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i);',
   '  return new T(b.buffer); } };',
@@ -248,12 +254,15 @@ json_atomic = function(x, to_array = NA, sep = ', ', mode = 'js') {
   asis = inherits(x, 'AsIs')
   if (is.factor(x)) x = as.character(x)
   if (is.logical(x)) x = tolower(as.character(x))
-  if (inherits(x, c('Date', 'POSIXct', 'POSIXt'))) {
+  # a Date is a calendar day, left as its "YYYY-MM-DD" string (quoted below)
+  if (inherits(x, 'POSIXt')) {
     if (asis) class(x) = setdiff(class(x), 'AsIs')
-    x = format(x, tz = 'UTC')
-    # 'js': the non-standard new Date(); 'json': a plain quoted (ISO-like) string
+    # the trailing Z keeps JavaScript from reading the time as local
+    x = format(x, '%Y-%m-%dT%H:%M:%SZ', tz = 'UTC')
     if (mode == 'js') {
+      na = is.na(x)
       x = sprintf('new Date("%s")', x)
+      x[na] = NA
       use_quote = FALSE
     }
   }
@@ -270,7 +279,8 @@ json_atomic = function(x, to_array = NA, sep = ', ', mode = 'js') {
 json_vector = function(x, to_array = FALSE, quote = TRUE, sep = ', ', mode = 'js') {
   i = is.na(x)
   if (quote) {
-    x = quote_string(x)
+    # plain strings, so that `x[i] = 'null'` below can't go through a class's `[<-`
+    x = quote_string(as.character(x))
     # escape control chars only when present (avoid 5 full passes otherwise)
     if (any(grepl('[\n\b\f\r\t]', x, useBytes = TRUE))) {
       x = gsubf('\n', '\\n', x)

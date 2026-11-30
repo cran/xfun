@@ -8,6 +8,9 @@ assert("tojson() works", {
   (.tojson(1:10) %==% "[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]")
   (.tojson(TRUE) %==% "true")
   (.tojson(FALSE) %==% "false")
+  old = options(OutDec = ',')
+  (as.character(tojson(c(1.25, 2.5))) %==% "[1.25, 2.5]")
+  options(old)
 
   x = list(a = 1, b = list(c = 1:3, d = "abc"))
   out = '{\n  "a": 1,\n  "b": {\n    "c": [1, 2, 3],\n    "d": "abc"\n  }\n}'
@@ -56,13 +59,18 @@ assert('json_vector() converts atomic vectors to JSON', {
 
 assert('json_atomic() handles Date, POSIXct, and factor', {
   d = as.Date('2024-01-15')
-  (json_atomic(d) %==% 'new Date("2024-01-15")')
+  (json_atomic(d) %==% '"2024-01-15"')
   # Date/POSIXt in data.frames (I() must not trigger format.AsIs truncation)
   t = as.POSIXct(c('2024-01-15 09:30:00', '2024-01-15 17:45:00'), tz = 'UTC')
   (.tojson(data.frame(t = t)) %==%
-    '{\n  "t": [new Date("2024-01-15 09:30:00"), new Date("2024-01-15 17:45:00")]\n}')
+    '{\n  "t": [new Date("2024-01-15T09:30:00Z"), new Date("2024-01-15T17:45:00Z")]\n}')
+  # other timezones are converted to UTC; NA becomes null
+  t2 = as.POSIXct(c('2024-01-15 09:30:00', NA), tz = 'America/New_York')
+  (json_atomic(t2) %==% '[new Date("2024-01-15T14:30:00Z"), null]')
+  (json_atomic(as.Date(c('2024-01-15', NA))) %==% '["2024-01-15", null]')
+  (json_atomic(I(as.Date(character()))) %==% '[]')
   # single-row Date data.frame still produces an array
-  (.tojson(data.frame(d = d)) %==% '{\n  "d": [new Date("2024-01-15")]\n}')
+  (.tojson(data.frame(d = d)) %==% '{\n  "d": ["2024-01-15"]\n}')
   f = factor(c('a', 'b', 'a'))
   (json_atomic(f) %==% '["a", "b", "a"]')
 })
@@ -123,24 +131,26 @@ assert('tojson(dict = ) dictionary-encodes repeated values when it is shorter', 
   # enabled: runnable JS expression, 0-based codes indexing unique values (in
   # order of appearance), chosen because it is shorter than the plain form
   d = .tojson(x, dict = 1)
-  (grepl('\\.map\\(i => \\["alpha", "bravo"\\]\\[i\\]\\)$', d))
+  (has_match(d, I('.map(i => ["alpha", "bravo"][i])')))
   (nchar(d) < nchar(json_atomic(x)))
   # numeric vectors encode too
-  (grepl('\\.map\\(i => \\[45, 52\\]\\[i\\]\\)$', .tojson(rep(c(45, 52), 20), dict = 1)))
+  (has_match(.tojson(rep(c(45, 52), 20), dict = 1), I('.map(i => [45, 52][i])')))
   # NA is a normal dict entry (null in the unique array), so no `?? null` tail
   d2 = .tojson(rep(c('a', NA, 'b'), 10), dict = 1)
-  (grepl('\\[i\\]\\)$', d2))
-  (!grepl('\\?\\?', d2))
-  (grepl('null', d2))
+  (has_match(d2, I('[i])')))
+  (has_match(d2, !I('??')))
+  (has_match(d2, I('null')))
   # near-unique vectors stay plain even when enabled (encoding would be longer)
   u = as.character(1:50)
   (.tojson(u, dict = 1) %==% json_atomic(u))
   # a numeric threshold gates candidacy: 2 uniques / 20 rows = 0.1
   (.tojson(x, dict = 0.05) %==% json_atomic(x))
-  (grepl('\\.map', .tojson(x, dict = 0.1)))
+  (has_match(.tojson(x, dict = 0.1), I('.map')))
   # threads through data-frame columns
   df = data.frame(g = rep(c('alpha', 'bravo'), 20), stringsAsFactors = FALSE)
-  (grepl('"g": \\[0, 1,.*\\.map\\(i => \\["alpha", "bravo"\\]\\[i\\]\\)', .tojson(df, dict = 1)))
+  d3 = .tojson(df, dict = 1)
+  (has_match(d3, I('"g": [0, 1,')))
+  (has_match(d3, I('.map(i => ["alpha", "bravo"][i])')))
 })
 
 assert('tojson(mode = "json") emits pure static JSON', {
@@ -152,7 +162,7 @@ assert('tojson(mode = "json") emits pure static JSON', {
   d = as.Date('2024-01-15')
   (json_atomic(d, mode = 'json') %==% '"2024-01-15"')
   t = as.POSIXct('2024-01-15 09:30:00', tz = 'UTC')
-  (json_atomic(t, mode = 'json') %==% '"2024-01-15 09:30:00"')
+  (json_atomic(t, mode = 'json') %==% '"2024-01-15T09:30:00Z"')
   (.tojson(data.frame(d = d), mode = 'json') %==% '{\n  "d": ["2024-01-15"]\n}')
   # dict uses the valid-JSON tagged object (json_reviver rebuilds it), not .map
   (.tojson(rep(c('a', 'b'), 10), dict = 1, mode = 'json') %==%
@@ -210,7 +220,7 @@ assert('tojson(pack) packs long integer vectors as tagged base64', {
       paste0('{"\\u0001u":["a", "b"],"\\u0001c":', pack_ints(rep(0:1, 100)), '}'))
   # mode 'js' (default): a self-contained expression with an unpack() call
   (.tojson(x, pack = 100) %==% paste0('unpack(', pack_ints(x), ')'))
-  (grepl('unpack(', tojson(x, pack = 100), fixed = TRUE))
-  (grepl('Array.from(unpack(', .tojson(y, dict = 1, pack = 100), fixed = TRUE))
-  (grepl(json_unpack, json_reviver, fixed = TRUE))
+  (has_match(tojson(x, pack = 100), I('unpack(')))
+  (has_match(.tojson(y, dict = 1, pack = 100), I('Array.from(unpack(')))
+  (has_match(json_reviver, I(json_unpack)))
 })

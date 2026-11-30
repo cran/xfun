@@ -137,11 +137,11 @@ existing_files = function(x, first = FALSE, error = TRUE) {
 #'
 #' The search for the root directory is performed by a series of tests,
 #' currently including looking for a \file{DESCRIPTION} file that contains
-#' `Package: *` (which usually indicates an R package), and a
-#' \file{*.Rproj} file that contains `Version: *` (which usually indicates
-#' an RStudio project). If files with the expected patterns are not found in the
-#' initial directory, the search will be performed recursively in upper-level
-#' directories.
+#' `Package: *` (which usually indicates an R package), a \file{*.Rproj} file
+#' that contains `Version: *` (which usually indicates an RStudio project), or
+#' a \file{.git} directory (which indicates a Git repository). If files with
+#' the expected patterns are not found in the initial directory, the search
+#' will be performed recursively in upper-level directories.
 #' @param path The initial path to start the search. If it is a file path, its
 #'   parent directory will be used.
 #' @param rules A matrix of character strings of two columns: the first column
@@ -158,14 +158,19 @@ existing_files = function(x, first = FALSE, error = TRUE) {
 #'   If you are sure that you are working on the types of projects mentioned in
 #'   the \sQuote{Details} section, this function may be helpful to you,
 #'   otherwise please consider using \pkg{rprojroot} instead.
+#' @examples
+#' xfun::proj_root()
+#' xfun::root_rules
 proj_root = function(path = './', rules = root_rules) {
   path = normalize_path(path)
   dir = if (dir_exists(path)) path else dirname(path)
-  if (same_path(dir, file.path(dir, '..'))) return()
+  # at a filesystem root ('/', 'C:/', UNC '//'), dirname() doesn't shorten the
+  # path; avoid comparing with '..': normalizePath('//..') is '//' on musl
+  if (nchar(dirname(dir)) >= nchar(dir)) return()
   if (is.null(dim(rules))) dim(rules) = c(1, length(rules))
   for (i in seq_len(nrow(rules))) {
     file = rules[i, 1]; pattern = rules[i, 2]
-    for (f in list.files(dir, file, full.names = TRUE)) {
+    for (f in list.files(dir, file, full.names = TRUE, all.files = TRUE)) {
       if (pattern == '' || length(grep(pattern, read_utf8(f)))) return(dir)
     }
   }
@@ -176,7 +181,8 @@ proj_root = function(path = './', rules = root_rules) {
 #' @export
 root_rules = matrix(c(
   '^DESCRIPTION$', '^Package: ',
-  '.+[.]Rproj$',   '^Version: '
+  '.+[.]Rproj$',   '^Version: ',
+  '^\\.git$',      ''
 ), ncol = 2, byrow = TRUE, dimnames = list(NULL, c('file', 'pattern')))
 
 #' Get the relative path of a path relative to a directory
@@ -211,8 +217,12 @@ relative_path_one = function(x, dir, use.., error) {
   # getwd() as its parent dir; however, normalizePath() just returns the
   # relative path on *nix, and we have to assume it's relative to getwd()
   abs_path = function(p) {
-    if (!file.exists(p) && is_unix() && is_rel_path(p)) p = file.path(getwd(), p)
-    normalize_path(p)
+    if (file.exists(p)) return(normalize_path(p))
+    if (is_unix() && is_rel_path(p)) p = file.path(getwd(), p)
+    # normalize_path() leaves a nonexistent path as is (e.g., symlinks and `..`
+    # are not resolved), so resolve its nearest existing parent instead
+    if ((d <- dirname(p)) == p) return(normalize_path(p))
+    file.path(abs_path(d), basename(p))
   }
   p = abs_path(x); n1 = nchar(p)
   if ((n1 <- nchar(p)) == 0) return(x)  # not sure what you mean
@@ -495,7 +505,8 @@ file_rename = function(from, to) {
     f1 = from[i]; f2 = to[i]
     if (dir_exists(f1)) {
       if (res[i] <- dir_create(f2) && all(file.copy(
-        list.files(f1, full.names = TRUE, all.files = TRUE), f2, recursive =  TRUE
+        list.files(f1, full.names = TRUE, all.files = TRUE, no.. = TRUE),
+        f2, recursive = TRUE
       ))) unlink(f1, recursive = TRUE)
     } else {
       if (res[i] <- file.copy(f1, f2, overwrite = TRUE)) file.remove(f1)

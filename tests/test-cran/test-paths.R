@@ -113,6 +113,50 @@ assert('proj_root() works', {
   unlink(tmp_dir, recursive = TRUE)
 })
 
+assert('proj_root() detects Git repository roots', {
+  dir.create(tmp_dir <- tempfile())
+  dir.create(file.path(tmp_dir, '.git'))
+  dir.create(child <- file.path(tmp_dir, 'a', 'b'), recursive = TRUE)
+  on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
+
+  (same_path(proj_root(child), tmp_dir) %==% TRUE)
+  unlink(file.path(tmp_dir, '.git'), recursive = TRUE)
+  writeLines('gitdir: ../.git/worktrees/example', file.path(tmp_dir, '.git'))
+  (same_path(proj_root(child), tmp_dir) %==% TRUE)
+})
+
+assert('proj_root() handles files, missing paths, relative paths, and roots', {
+  dir.create(tmp_dir <- tempfile())
+  dir.create(child <- file.path(tmp_dir, 'a', 'b'), recursive = TRUE)
+  writeLines('Package: abc', file.path(tmp_dir, 'DESCRIPTION'))
+  writeLines('x', f <- file.path(child, 'foo.R'))
+  none = cbind('^no-such-file$', '')  # rules that never match
+  on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
+
+  # a file, a nonexistent path, a path with a trailing slash
+  (same_path(proj_root(f), tmp_dir) %==% TRUE)
+  (same_path(proj_root(file.path(child, 'x', 'y.R')), tmp_dir) %==% TRUE)
+  (same_path(proj_root(paste0(child, '/')), tmp_dir) %==% TRUE)
+
+  # relative paths
+  owd = setwd(child)
+  (same_path(proj_root('.'), tmp_dir) %==% TRUE)
+  (same_path(proj_root('../..'), tmp_dir) %==% TRUE)
+  setwd(owd)
+
+  # no root found: the search must end at the filesystem root, not recurse
+  # forever (e.g., '//..' is '//' not '/' on Alpine Linux)
+  root = tempdir()
+  while (!same_path(root, up <- dirname(root))) root = up
+  (proj_root(child, none) %==% NULL)
+  (proj_root(root, none) %==% NULL)
+  (proj_root('/', none) %==% NULL)
+  if (is_windows()) {
+    (proj_root('//', none) %==% NULL)
+    (proj_root('C:/', none) %==% NULL)
+  }
+})
+
 assert('file_rename() works', {
   # work in temp dir
   dir.create(tmp_dir <- tempfile())
@@ -141,6 +185,14 @@ assert('file_rename() works', {
   file_rename(file.path('dest3', dummy_files), dummy_files)
   (length(list.files('dest3'))  %==% 0L)
   (file.exists(dummy_files) %==% c(TRUE, TRUE))
+
+  # fallback copy of a dir must not copy its parent (list.files() includes '..');
+  # non-empty dst/src makes file.rename() fail, so the fallback copy runs
+  dir.create('src'); file.create('src/fig.png')
+  dir.create('dst/src', recursive = TRUE); file.create('dst/src/other.txt')
+  file_rename('src', 'dst/src')
+  (list.files('dst', recursive = TRUE, all.files = TRUE) %==%
+    c('src/fig.png', 'src/other.txt'))
 
   # remove temp dir
   setwd(owd)
@@ -203,8 +255,16 @@ assert('relative_path() with .. works across sibling directories', {
   b = file.path(d, 'b'); dir.create(b)
   f = file.path(a, 'file.txt'); file.create(f)
   res = relative_path(f, b)
-  (grepl('\\.\\.', res))
+  (has_match(res, I('..')))
   unlink(d, recursive = TRUE)
+})
+
+assert('relative_path() resolves the existing parent of a nonexistent path', {
+  d = tempfile(); dir.create(file.path(d, 'a'), recursive = TRUE)
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  # `..` is collapsed via the existing dir `a`, although the file doesn't exist
+  (relative_path(file.path(d, 'a', '..', 'new.txt'), d) %==% 'new.txt')
+  (relative_path(file.path(d, 'a', 'x', 'new.txt'), d) %==% 'a/x/new.txt')
 })
 
 assert('R_logo() finds an existing logo', {
@@ -220,7 +280,7 @@ assert('all_files() lists files recursively', {
   file.create(file.path(sub, 'b.R'))
   res = all_files('[.]R$', dir = d)
   (length(res) %==% 1L)
-  (grepl('b.R$', res))
+  (has_match(res, 'b.R$'))
   unlink(d, recursive = TRUE)
 })
 
