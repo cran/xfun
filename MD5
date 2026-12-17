@@ -1,4 +1,4 @@
-96d5b104a696984caf47f3f4d310a541 *DESCRIPTION
+aa492f6dd651c4df26281f1741661ddd *DESCRIPTION
 e12107233bc24daba0534c257a911d29 *LICENSE
 db5843c572cf164804a3b02e162f0899 *NAMESPACE
 c62fe4e6a9e0429a8d799e48374576a0 *R/algorithm.R
@@ -6,7 +6,7 @@ c62fe4e6a9e0429a8d799e48374576a0 *R/algorithm.R
 cae7ae3029003aa17144b7ee6afa5d64 *R/base64.R
 e0fad799a26ff5fd72c2a9248e99ca19 *R/browser.R
 2140bb70a194bf11db912a70a32c4e25 *R/cache.R
-3a0913156aa2960e53ef58c23d78e5fd *R/cdp.R
+20f9e7c3e7afbdf721fa36512edf0230 *R/cdp.R
 e33f06747dd4477e1de982ef4dd61304 *R/citation.R
 93286eb517c63da398d56af22dfe9f12 *R/command.R
 be3418215c09cd1a3cdb3e89865187fd *R/cran.R
@@ -17,7 +17,7 @@ d852918be3a56d073533da121090a754 *R/github.R
 865e5ecba8c59705680a23f896715dbd *R/image.R
 09b8665c5cea42e9092dd03736ad908e *R/io.R
 96279ea20cdcdee14244f88b9aa2b083 *R/json.R
-b5dea061b5e27356243cc7d67d9ccadf *R/knitr.R
+363986e9f2e2a0a828c928d06cf31a75 *R/knitr.R
 579a9db49ed41243aedd35f3a1f46b2c *R/markdown.R
 4148eb963b25a79e1d65f2afd4dbeaf9 *R/os.R
 ad623b0687698cd50900ef4d66a7f5ff *R/packages.R
@@ -27,11 +27,13 @@ dfda31f98635fc7d6c7bc181f072faf7 *R/record.R
 3ff7b6b6c219faac99c05cf9ad9811da *R/rstudio.R
 a535a0b17c31dec264f3646fb0ea8d78 *R/session.R
 ca39ee6187b4e37db3bf8856f3be5793 *R/socket.R
-ef5ae59c9276774c285b604f9e8a3bc1 *R/string.R
+6f9fee79f6206821e93105541ad578fd *R/string.R
 126ea4550cb5ec9e790b54b1d951496b *R/utils.R
 78f51e1dc8b615d7fe9b6140fd6b894e *R/yaml.R
 63006df261bf7d1b81a050d5fd7bc4e0 *R/zzz.R
 7fdd42182400aa782c2e31462e2c8133 *inst/NEWS.Rd
+abd051dc813de6c69df1cf0ad5621b16 *inst/resources/html_view.css
+2de7fc13a2a76472142cb02c5474b00d *inst/resources/html_view.js
 620b45436369e29ffb3bffa77ac0d4d5 *inst/resources/record.css
 eaa870aa0be50ba893a77bd0fa8e0657 *inst/resources/record.html
 80ca0c944382558d7742b465c440a812 *inst/scripts/call-fun.R
@@ -58,7 +60,7 @@ d37b68b77586858f43f31c0d1d60cc2c *man/crandalf_check.Rd
 ae6faa59cb181830adb3fe5a709dc906 *man/del_empty_dir.Rd
 de977f11d3fa14bf046a714f1cd81804 *man/dir_create.Rd
 8369a6bf890054fcbb7ec5653cc36131 *man/dir_exists.Rd
-cc755646459c33b3eb8c1f8237b42284 *man/divide_chunk.Rd
+0c28b133d9f3b8be1cc7e80c5689a0f2 *man/divide_chunk.Rd
 af68f35c69a02de050d4c617efb9633f *man/do_once.Rd
 43e85d7e311168a2f54f6066f34fde5c *man/download_cache.Rd
 7f315ddc8c4772e7af82a9c7a439543c *man/download_file.Rd
@@ -76,7 +78,7 @@ cb81dd2a4702eb236bc97f9d7135efc8 *man/file_string.Rd
 4020f4855a46f8d6bb0cf26e9ec58de6 *man/github_releases.Rd
 fcb118327255bafb75ef19ca6177a234 *man/grep_sub.Rd
 af3940a454d80fbe8804be55197982fb *man/gsub_file.Rd
-c54db4a8edae3015743e9c7e5d38f951 *man/html_tag.Rd
+f197bea683cd63cdb2dbdb8121e8c1d7 *man/html_tag.Rd
 bcb586e483fb17e821eafd03a19bc6a3 *man/in_dir.Rd
 dd76c5effa38455b66ea553d91466fa4 *man/install_dir.Rd
 a2afd0f4000638c63773c6e344e91dd6 *man/install_github.Rd
@@ -157,10 +159,12 @@ f6bd5fadc83bd49e5e63e8031f4f4d3d *src/init.c
 f1c43fa3e6c39d5ae8adef2390a05f11 *src/rand_lcg.c
 37a8c2f9c0dea2693bba96bce3a62535 *tests/test-all.R
 cd2e733e1b8fe698fb3a41d6641fa8c1 *tests/test-browser/test-browser.R
+b60d17dbe159d38009b2f50ea0589ecb *tests/test-browser/test-html-view.R
 0bee5852dc489f1be78cb877c308b21d *tests/test-ci/test-base64.R
 1f4414133d30ac270b7b0ee695713af9 *tests/test-ci/test-browser.R
 52d9fae32d36b244647317b935cd3ae0 *tests/test-ci/test-cache.R
 b0cfa3131e01a540eadd29ab9927562a *tests/test-ci/test-cran.R
+a8702775bf540706c22b6906fcd21be3 *tests/test-ci/test-html-view.R
 bef446f800afe6bcea05a53ee98321c3 *tests/test-ci/test-httpd.R
 040b51b8b64bc6d060bfb339214a1b9c *tests/test-ci/test-revcheck.R
 a1a645f32846b1389b35c45271d8dc69 *tests/test-ci/test-session.R
@@ -168,7 +172,7 @@ a1a645f32846b1389b35c45271d8dc69 *tests/test-ci/test-session.R
 5cee99e8a668b15d0ad424119b4df10f *tests/test-cran/test-algorithm.R
 f510cf6a8ce9b58aed5a1c4cf1abe3f3 *tests/test-cran/test-base64.R
 8fed2d7311070c92054454a48321e8e6 *tests/test-cran/test-cache.R
-5170d38423881a0299e85660db23d00a *tests/test-cran/test-cdp.R
+860623ab4137d4382b3d9617b838ff95 *tests/test-cran/test-cdp.R
 38b9930a7fb7dbff5a96d5d4ed2495d3 *tests/test-cran/test-citation.R
 5cfa000e0acd7844a06a1899db8f671e *tests/test-cran/test-command.R
 80cbcc23dacc6bcd40296b5423b528d6 *tests/test-cran/test-data-structure.R
@@ -177,7 +181,7 @@ e61a29b8fe1cc7165d75e8c59c5864e7 *tests/test-cran/test-encoding.R
 0a73f4bbac36f83f1e69af719649c58b *tests/test-cran/test-httpd.R
 c3dbe820418122fdc995f003e1fb196f *tests/test-cran/test-io.R
 bdbb40013f505e8c6d7713349c2204c9 *tests/test-cran/test-json.R
-3c293db604b1dd8bc68cdd18e9a618c6 *tests/test-cran/test-knitr.R
+4b84ce6ef808dac6e7b3c5549394f841 *tests/test-cran/test-knitr.R
 243eac0e2de0919f32f9e51fb094a392 *tests/test-cran/test-markdown.R
 2dde29d5c5f6fac2dbbe26eecc2ec72f *tests/test-cran/test-packages.R
 f956d3b3faff5c773a73a6af2861cba6 *tests/test-cran/test-paths.R

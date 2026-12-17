@@ -1,7 +1,7 @@
 Package: xfun
 Type: Package
 Title: Supporting Functions for Packages Maintained by 'Yihui Xie'
-Version: 0.63
+Version: 0.64
 Authors@R: c(
   person("Yihui", "Xie", role = c("aut", "cre", "cph"), email = "xie@yihui.name", comment = c(ORCID = "0000-0003-0645-5666", URL = "https://yihui.org")),
   person("Wush", "Wu", role = "ctb"),
@@ -21,9 +21,9 @@ License: MIT + file LICENSE
 URL: https://github.com/yihui/xfun
 BugReports: https://github.com/yihui/xfun/issues
 Encoding: UTF-8
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 NeedsCompilation: yes
-Packaged: 2026-11-30 03:56:56 UTC; yihui
+Packaged: 2026-12-17 06:21:46 UTC; yihui
 Author: Yihui Xie [aut, cre, cph] (ORCID:
     <https://orcid.org/0000-0003-0645-5666>, URL: https://yihui.org),
   Wush Wu [ctb],
@@ -33,4 +33,4 @@ Author: Yihui Xie [aut, cre, cph] (ORCID:
   Christophe Dervieux [ctb]
 Maintainer: Yihui Xie <xie@yihui.name>
 Repository: CRAN
-Date/Publication: 2026-11-30 04:50:02 UTC
+Date/Publication: 2026-12-17 07:10:02 UTC
